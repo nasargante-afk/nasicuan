@@ -669,7 +669,6 @@
             onSnapshot, collection, getDocs
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Konfigurasi Firebase proyek nasi-cuan (dengan fallback sandbox jika ada)
         const nasiCuanConfig = {
             apiKey: "AIzaSyDK4MlCHTxzHPVVx_CyFPb5eXbXSkz4x3Q",
             authDomain: "nasi-cuan.firebaseapp.com",
@@ -688,13 +687,11 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        // Strict Firestore Paths
         const colRef = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
         const docRef = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
 
-        // State Aplikasi
         const state = {
-            currentPortal: 'landing', // landing | pesan | kasir | owner
+            currentPortal: 'landing',
             loginTarget: 'kasir',
             cashierTab: 'pos',
             ownerTab: 'report',
@@ -709,24 +706,20 @@
             menu: [],
             tables: [],
             orders: [],
-            // State Pelanggan
             custOrderType: 'dine_in',
             custCategory: 'Semua',
             custCart: [],
             custPayMethod: 'Bayar di Kasir',
             custTrackedOrderId: null,
-            // State Kasir Manual
             posOrderType: 'dine_in',
             posCategory: 'Semua',
             posCart: [],
-            // State Modal
-            noteTarget: null, // { scope: 'cust'|'pos', index }
+            noteTarget: null,
             activePayOrderId: null,
             activePayMethod: 'Tunai',
             pendingConfirmCallback: null
         };
 
-        // Helper Format Rupiah
         const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
         const fmtTime = (iso) => {
             if (!iso) return '-';
@@ -734,7 +727,6 @@
             return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         };
 
-        // Toast notification (pengganti alert)
         function toast(msg, type = 'success') {
             const box = document.getElementById('toast-container');
             const el = document.createElement('div');
@@ -745,7 +737,6 @@
             setTimeout(() => { el.remove(); }, 3200);
         }
 
-        // Custom Confirm Modal (pengganti confirm)
         function askConfirm(title, message, onOk) {
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
@@ -776,7 +767,6 @@
             m.classList.add('flex');
         }
 
-        // ==================== SEED DATA CONTOH ====================
         async function seedInitialDataIfEmpty(force = false) {
             try {
                 if (force || state.menu.length === 0) {
@@ -815,10 +805,8 @@
             askConfirm('Isi Data Contoh', 'Tambahkan menu contoh Nasi Cuan & Meja 01–06 ke database?', () => seedInitialDataIfEmpty(true));
         };
 
-        // ==================== INISIALISASI FIREBASE & LISTENERS ====================
         async function initFirebase() {
             try {
-                // Listener Settings
                 onSnapshot(docRef('settings', 'general'), (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
@@ -831,14 +819,12 @@
                     }
                 }, (err) => console.error('settings snapshot error', err));
 
-                // Listener Menu
                 onSnapshot(colRef('menu_items'), (snap) => {
                     state.menu = snap.docs.map(d => ({ id: d.id, ...d.data() }))
                         .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
                     renderAllActiveViews();
                 }, (err) => console.error('menu snapshot error', err));
 
-                // Listener Tables
                 onSnapshot(colRef('tables'), (snap) => {
                     state.tables = snap.docs.map(d => ({ id: d.id, ...d.data() }))
                         .sort((a, b) => (a.number || '').localeCompare(b.number || ''));
@@ -846,17 +832,13 @@
                     if (state.currentPortal === 'owner') renderOwnerTables();
                 }, (err) => console.error('tables snapshot error', err));
 
-                // Listener Orders
                 onSnapshot(colRef('orders'), (snap) => {
                     state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }))
                         .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
                     renderAllActiveViews();
                 }, (err) => console.error('orders snapshot error', err));
 
-                // Seed otomatis jika kosong
                 await seedInitialDataIfEmpty(false);
-
-                // Cek query URL (?mode=pesan&meja=04 / ?mode=kasir / ?mode=owner)
                 handleUrlParams();
             } catch (e) {
                 console.error('Init error:', e);
@@ -897,7 +879,6 @@
             document.title = `${state.settings.storeName} - Real-Time (3 Portal)`;
         }
 
-        // ==================== NAVIGASI PORTAL ====================
         function hideAllViews() {
             ['view-landing', 'view-login', 'view-customer', 'view-cashier', 'view-owner'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
@@ -955,7 +936,8 @@
                 return;
             }
             if (state.loginTarget === 'kasir') {
-                state.currentPortal = 'kasir'; document.getElementById('header-switch-wrap')?.classList.remove('hidden');
+                state.currentPortal = 'kasir';
+                document.getElementById('header-switch-wrap')?.classList.remove('hidden');
                 hideAllViews();
                 document.getElementById('global-header').classList.remove('hidden');
                 document.getElementById('header-role-badge').textContent = 'Kasir & Dapur';
@@ -965,7 +947,8 @@
                 populateTableSelects();
                 setPosOrderType(state.posOrderType);
             } else {
-                state.currentPortal = 'owner'; document.getElementById('header-switch-wrap')?.classList.remove('hidden');
+                state.currentPortal = 'owner';
+                document.getElementById('header-switch-wrap')?.classList.remove('hidden');
                 hideAllViews();
                 document.getElementById('global-header').classList.remove('hidden');
                 document.getElementById('header-role-badge').textContent = 'Owner';
@@ -1051,7 +1034,6 @@
             }
         }
 
-        // ==================== PORTAL PELANGGAN ====================
         window.setCustOrderType = (type) => {
             state.custOrderType = type;
             updateCustTypeButtons();
@@ -1189,6 +1171,12 @@
                 : 'py-2 rounded-xl text-xs font-bold border bg-white text-stone-600 border-cream-300 cursor-pointer';
         };
 
+        window.appendOrderNote = (txt) => {
+            const el = document.getElementById('cust-order-note');
+            if (!el) return;
+            el.value = el.value ? `${el.value}, ${txt}` : txt;
+        };
+
         window.submitCustomerOrder = async () => {
             if (!state.custCart.length) return;
             const tableNum = state.custOrderType === 'dine_in'
@@ -1271,7 +1259,6 @@
             `;
         }
 
-        // ==================== MODAL CATATAN ITEM (Shared) ====================
         window.openNoteModal = (scope, index) => {
             state.noteTarget = { scope, index };
             const item = scope === 'cust' ? state.custCart[index] : state.posCart[index];
@@ -1297,7 +1284,6 @@
             closeModal('modal-note');
         };
 
-        // ==================== PORTAL KASIR & DAPUR ====================
         function renderCashierOrders() {
             const list = state.orders.filter(o => o.paymentStatus === 'unpaid' || ['pending', 'cooking', 'ready'].includes(o.kitchenStatus));
             document.getElementById('cashier-pending-badge').textContent = list.length;
@@ -1428,7 +1414,6 @@
             }
         };
 
-        // Pembayaran Kasir
         window.openPaymentModal = (orderId) => {
             const o = state.orders.find(x => x.id === orderId);
             if (!o) return;
@@ -1515,7 +1500,6 @@
             openModal('modal-receipt');
         };
 
-        // KDS Dapur
         function renderKds() {
             const active = state.orders.filter(o => ['pending', 'cooking', 'ready'].includes(o.kitchenStatus));
             document.getElementById('kds-stat-pending').textContent = 'Baru: ' + active.filter(o => o.kitchenStatus === 'pending').length;
@@ -1556,8 +1540,7 @@
                         </button>
                     </div>
                 `;
-            }).join(''););
-            }
+            }).join('');
         }
 
         window.updateKitchenStatus = async (id, status) => {
@@ -1569,7 +1552,6 @@
             }
         };
 
-        // ==================== DASHBOARD OWNER ====================
         window.renderOwnerReport = () => {
             const filterDate = document.getElementById('own-filter-date')?.value || '';
             const paid = state.orders.filter(o => o.paymentStatus === 'paid' && (!filterDate || (o.paidAt || o.createdAt || '').startsWith(filterDate)));
@@ -1581,7 +1563,6 @@
             document.getElementById('own-avg').textContent = rp(avg);
             document.getElementById('own-active-count').textContent = state.orders.filter(o => ['pending', 'cooking', 'ready'].includes(o.kitchenStatus)).length;
 
-            // Metode Bayar
             const byMethod = { Tunai: 0, QRIS: 0, Transfer: 0 };
             paid.forEach(o => { byMethod[o.paymentMethod] = (byMethod[o.paymentMethod] || 0) + o.totalAmount; });
             document.getElementById('own-pay-methods').innerHTML = Object.entries(byMethod).map(([k, v]) => `
@@ -1591,7 +1572,6 @@
                 </div>
             `).join('');
 
-            // Top Menus
             const counts = {};
             paid.forEach(o => (o.items || []).forEach(i => { counts[i.name] = (counts[i.name] || 0) + i.qty; }));
             const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -1599,7 +1579,6 @@
                 ? top.map(([n, q]) => `<div class="flex justify-between py-1 border-b border-cream-100 last:border-0"><span class="font-medium">${n}</span><span class="font-bold text-brand-800">${q} terjual</span></div>`).join('')
                 : `<p class="text-xs text-stone-400">Belum ada data penjualan.</p>`;
 
-            // Tabel Transaksi
             document.getElementById('own-tx-tbody').innerHTML = paid.length
                 ? paid.map(o => `
                     <tr>
@@ -1629,7 +1608,6 @@
             toast('Laporan CSV diunduh!');
         };
 
-        // Owner Menu CRUD
         function renderOwnerMenu() {
             document.getElementById('own-menu-tbody').innerHTML = state.menu.map(m => `
                 <tr>
@@ -1783,7 +1761,6 @@
             printQrLabel(label, link, `qr-table-${id}`);
         };
 
-        // Owner Tables & QR Link
         function renderOwnerTables() {
             const baseUrl = window.location.origin + window.location.pathname;
             const remoteLink = `${baseUrl}?mode=pesan&jalur=jauh`;
@@ -1843,7 +1820,6 @@
             toast('Link disalin ke clipboard!');
         };
 
-        // Owner Settings
         function fillOwnerSettingsForm() {
             document.getElementById('set-store-name').value = state.settings.storeName || '';
             document.getElementById('set-store-slogan').value = state.settings.slogan || '';
@@ -1866,7 +1842,6 @@
             toast('Pengaturan warung & PIN diperbarui!');
         };
 
-        // Start App
         initFirebase();
     </script>
 </body>
