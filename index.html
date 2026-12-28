@@ -333,8 +333,13 @@
         <section id="owner-tab-report" class="animate-fade-in space-y-4">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
-                    <p class="text-xs font-medium text-stone-500">Omzet Hari Ini</p>
+                    <p class="text-xs font-medium text-stone-500">Omzet Lunas</p>
                     <p id="own-omzet" class="text-xl sm:text-2xl font-extrabold text-brand-800 mt-1">Rp0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+                    <p class="text-xs font-medium text-stone-500">Profit Kotor</p>
+                    <p id="own-gross-profit" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">Rp0</p>
+                    <p id="own-gross-margin" class="text-[11px] font-semibold text-stone-500 mt-0.5">Margin: 0%</p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
                     <p class="text-xs font-medium text-stone-500">Total Transaksi</p>
@@ -403,7 +408,9 @@
                             <tr class="bg-cream-100 text-stone-600 text-xs uppercase border-b border-cream-200">
                                 <th class="py-3 px-4">Menu</th>
                                 <th class="py-3 px-4">Kategori</th>
+                                <th class="py-3 px-4">HPP</th>
                                 <th class="py-3 px-4">Harga</th>
+                                <th class="py-3 px-4">Margin</th>
                                 <th class="py-3 px-4 text-center">Status</th>
                                 <th class="py-3 px-4 text-right">Aksi</th>
                             </tr>
@@ -630,9 +637,15 @@
                             <option value="Ekstra">Ekstra</option>
                         </select>
                     </div>
+<div class="col-span-2 grid grid-cols-2 gap-3">
                     <div>
-                        <label class="text-xs font-semibold text-stone-600 block mb-1">Harga (Rp)</label>
-                        <input id="menu-price" type="number" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 text-sm font-bold">
+                        <label class="text-xs font-semibold text-stone-600 block mb-1">HPP (Rp)</label>
+                        <input id="menu-hpp" type="number" min="0" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-stone-600 block mb-1">Harga Jual (Rp)</label>
+                        <input id="menu-price" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 text-sm font-bold">
+                    </div>
                     </div>
                 </div>
                 <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -783,12 +796,12 @@
                     const snapMenu = await getDocs(colRef('menu_items'));
                     if (force || snapMenu.empty) {
                         const sampleMenu = [
-                            { name: 'Nasi Campur', desc: 'Lauk lengkap + sambal terasi', category: 'Makanan', price: 15000, available: true },
-                            { name: 'Ayam Bakar', desc: 'Bumbu kecap manis bakar arang', category: 'Makanan', price: 22000, available: true },
-                            { name: 'Soto Ayam', desc: 'Kuah kuning gurih + koya', category: 'Makanan', price: 18000, available: true },
-                            { name: 'Tahu Tempe', desc: 'Goreng hangat isi 3 potong', category: 'Lauk', price: 5000, available: true },
-                            { name: 'Es Teh', desc: 'Teh melati manis segar', category: 'Minuman', price: 5000, available: true },
-                            { name: 'Kopi Hitam', desc: 'Kopi tubruk harum panas', category: 'Minuman', price: 6000, available: true }
+                            { name: 'Nasi Campur', desc: 'Lauk lengkap + sambal terasi', category: 'Makanan', hpp: 8500, price: 15000, available: true },
+                            { name: 'Ayam Bakar', desc: 'Bumbu kecap manis bakar arang', category: 'Makanan', hpp: 13000, price: 22000, available: true },
+                            { name: 'Soto Ayam', desc: 'Kuah kuning gurih + koya', category: 'Makanan', hpp: 10000, price: 18000, available: true },
+                            { name: 'Tahu Tempe', desc: 'Goreng hangat isi 3 potong', category: 'Lauk', hpp: 2500, price: 5000, available: true },
+                            { name: 'Es Teh', desc: 'Teh melati manis segar', category: 'Minuman', hpp: 1500, price: 5000, available: true },
+                            { name: 'Kopi Hitam', desc: 'Kopi tubruk harum panas', category: 'Minuman', hpp: 2000, price: 6000, available: true }
                         ];
                         for (const item of sampleMenu) {
                             await addDoc(colRef('menu_items'), item);
@@ -1209,7 +1222,11 @@
                     customerName: customerName,
                     etaTime: etaTime,
                     orderNote: orderNote,
-                    items: state.custCart.map(c => ({ ...c })),
+                    items: state.custCart.map(c => {
+                        const menuItem = state.menu.find(m => m.id === c.menuId);
+                        const hppPerUnit = Number(c.hppPerUnit ?? menuItem?.hpp ?? 0);
+                        return { ...c, hppPerUnit };
+                    }),
                     totalAmount: total,
                     paymentMethod: state.custPayMethod,
                     paymentStatus: 'unpaid',
@@ -1412,7 +1429,11 @@
                     source: 'kasir',
                     orderType: state.posOrderType,
                     tableNumber: tableNum,
-                    items: state.posCart.map(c => ({ ...c })),
+                    items: state.posCart.map(c => {
+                        const menuItem = state.menu.find(m => m.id === c.menuId);
+                        const hppPerUnit = Number(c.hppPerUnit ?? menuItem?.hpp ?? 0);
+                        return { ...c, hppPerUnit };
+                    }),
                     totalAmount: total,
                     paymentMethod: 'Tunai',
                     paymentStatus: 'unpaid',
@@ -1573,9 +1594,26 @@
             const filterDate = document.getElementById('own-filter-date')?.value || '';
             const paid = state.orders.filter(o => o.paymentStatus === 'paid' && (!filterDate || (o.paidAt || o.createdAt || '').startsWith(filterDate)));
             const omzet = paid.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+            const totalHpp = paid.reduce((s, o) => {
+                const orderHpp = (o.items || []).reduce((hs, i) => {
+                    const menuItem = state.menu.find(m => m.id === i.menuId || m.name === i.name);
+                    const unitHpp = Number(i.hppPerUnit ?? menuItem?.hpp ?? 0);
+                    return hs + (unitHpp * Number(i.qty || 0));
+                }, 0);
+                return s + orderHpp;
+            }, 0);
+            const grossProfit = omzet - totalHpp;
+            const marginPct = omzet > 0 ? ((grossProfit / omzet) * 100).toFixed(1) : '0.0';
             const avg = paid.length ? Math.round(omzet / paid.length) : 0;
 
             document.getElementById('own-omzet').textContent = rp(omzet);
+            const gpEl = document.getElementById('own-gross-profit');
+            const gmEl = document.getElementById('own-gross-margin');
+            if (gpEl) {
+                gpEl.textContent = rp(grossProfit);
+                gpEl.className = `text-xl sm:text-2xl font-extrabold mt-1 ${grossProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+            }
+            if (gmEl) gmEl.textContent = `Margin: ${marginPct}% • HPP: ${rp(totalHpp)}`;
             document.getElementById('own-tx-count').textContent = paid.length;
             document.getElementById('own-avg').textContent = rp(avg);
             document.getElementById('own-active-count').textContent = state.orders.filter(o => ['pending', 'cooking', 'ready'].includes(o.kitchenStatus)).length;
@@ -1614,9 +1652,15 @@
 
         window.exportReportCsv = () => {
             const paid = state.orders.filter(o => o.paymentStatus === 'paid');
-            let csv = 'Order,Tanggal,Tipe,Metode,Total\n';
+            let csv = 'Order,Tanggal,Tipe,Metode,Omzet,HPP,Profit_Kotor\n';
             paid.forEach(o => {
-                csv += `${o.orderNumber},${o.paidAt || o.createdAt},${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))},${o.paymentMethod},${o.totalAmount}\n`;
+                const hppOrder = (o.items || []).reduce((hs, i) => {
+                    const menuItem = state.menu.find(m => m.id === i.menuId || m.name === i.name);
+                    const unitHpp = Number(i.hppPerUnit ?? menuItem?.hpp ?? 0);
+                    return hs + (unitHpp * Number(i.qty || 0));
+                }, 0);
+                const profitOrder = Number(o.totalAmount || 0) - hppOrder;
+                csv += `${o.orderNumber},${o.paidAt || o.createdAt},${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))},${o.paymentMethod},${o.totalAmount},${hppOrder},${profitOrder}\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -1637,7 +1681,9 @@
                         <p class="text-xs text-stone-500">${m.desc || ''}</p>
                     </td>
                     <td class="py-3 px-4 text-xs">${m.category}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-stone-600">${rp(m.hpp || 0)}</td>
                     <td class="py-3 px-4 font-bold text-brand-800">${rp(m.price)}</td>
+                    <td class="py-3 px-4 text-xs font-bold ${((Number(m.price||0)-Number(m.hpp||0))>=0)?'text-emerald-700':'text-rose-600'}">${rp(Number(m.price||0)-Number(m.hpp||0))}</td>
                     <td class="py-3 px-4 text-center">
                         <button onclick="toggleMenuAvailable('${m.id}', ${!m.available})" class="text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${m.available ? 'bg-brand-100 text-brand-800' : 'bg-rose-100 text-rose-700'}">
                             ${m.available ? 'Tersedia' : 'Habis'}
@@ -1658,6 +1704,7 @@
             document.getElementById('menu-name').value = m ? m.name : '';
             document.getElementById('menu-desc').value = m ? (m.desc || '') : '';
             document.getElementById('menu-category').value = m ? m.category : 'Makanan';
+            document.getElementById('menu-hpp').value = m ? (m.hpp || 0) : '';
             document.getElementById('menu-price').value = m ? m.price : '';
             document.getElementById('menu-available').checked = m ? !!m.available : true;
             openModal('modal-menu');
@@ -1669,6 +1716,7 @@
                 name: document.getElementById('menu-name').value.trim(),
                 desc: document.getElementById('menu-desc').value.trim(),
                 category: document.getElementById('menu-category').value,
+                hpp: Number(document.getElementById('menu-hpp').value || 0),
                 price: Number(document.getElementById('menu-price').value || 0),
                 available: document.getElementById('menu-available').checked
             };
