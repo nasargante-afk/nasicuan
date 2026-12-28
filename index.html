@@ -4,6 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="data:,">
+    <meta name="theme-color" content="#065f46">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link id="pwa-manifest" rel="manifest" href="./manifest.json">
+    <script>
+      (function () {
+        const mode = new URLSearchParams(window.location.search).get('mode');
+        const link = document.getElementById('pwa-manifest');
+        if (!link) return;
+        if (mode === 'kasir') link.href = './manifest-kasir.json';
+        else if (mode === 'owner') link.href = './manifest-owner.json';
+        else link.href = './manifest.json';
+      })();
+    </script>
+
     <title>Nasi Cuan - Real-Time (3 Portal)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1915,6 +1931,13 @@
 
         // Start App
         initFirebase();
+
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW reg failed:', e));
+          });
+        }
+
 </script>
 </body>
 </html>
