@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
     <title>Warung Makan Real-Time (3 Portal)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -610,7 +611,6 @@
     <!-- ==================== FIREBASE & APP LOGIC ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc,
             onSnapshot, collection, getDocs
@@ -634,7 +634,6 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        const auth = getAuth(app);
 
         // Strict Firestore Paths
         const colRef = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
@@ -646,7 +645,6 @@
             loginTarget: 'kasir',
             cashierTab: 'pos',
             ownerTab: 'report',
-            user: null,
             settings: {
                 storeName: 'Warung Maju',
                 slogan: 'Masakan Rumahan & Kopi Hangat',
@@ -767,17 +765,6 @@
         // ==================== INISIALISASI FIREBASE & LISTENERS ====================
         async function initFirebase() {
             try {
-                try {
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    state.user = auth.currentUser;
-                } catch (authErr) {
-                    console.warn('Auth dilewati (cek Firestore Rules / Anonymous Auth):', authErr);
-                }
-
                 // Listener Settings
                 onSnapshot(docRef('settings', 'general'), (snap) => {
                     if (snap.exists()) {
