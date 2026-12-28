@@ -117,9 +117,9 @@
             <!-- Navigasi Khusus Portal (diisi dinamis) -->
             <div id="header-nav" class="flex items-center gap-1.5 overflow-x-auto max-w-full"></div>
 
-            <!-- Tombol Keluar / Ganti Portal -->
-            <div class="flex items-center gap-2">
-                <button onclick="goHome()" class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-cream-300 bg-cream-50 text-stone-700 hover:bg-cream-200 transition cursor-pointer">
+            <!-- Tombol Keluar / Ganti Portal (disembunyikan di Portal Pelanggan) -->
+            <div id="header-switch-wrap" class="flex items-center gap-2">
+                <button id="header-switch-btn" onclick="goHome()" class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-cream-300 bg-cream-50 text-stone-700 hover:bg-cream-200 transition cursor-pointer">
                     Ganti Portal
                 </button>
             </div>
@@ -227,9 +227,6 @@
                 </div>
                 <button onclick="setCustOrderType('preorder')" id="cust-type-preorder" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer">
                     Pesan Jauh
-                </button>
-                <button onclick="openCustomerQrModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-50 text-brand-800 border border-brand-200 hover:bg-brand-100 transition cursor-pointer">
-                    QR Pesan Jauh
                 </button>
             </div>
         </div>
@@ -437,6 +434,8 @@
                     <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
                         <input id="own-remote-link" readonly class="text-[11px] bg-white border border-brand-200 rounded-lg px-2.5 py-1.5 text-stone-700 w-full sm:w-80">
                         <button onclick="copyText(document.getElementById('own-remote-link').value)" class="px-3.5 py-1.5 rounded-xl bg-brand-800 text-white text-xs font-bold cursor-pointer">Salin Link</button>
+                        <button onclick="downloadRemoteQr()" class="px-3.5 py-1.5 rounded-xl bg-stone-800 text-white text-xs font-bold cursor-pointer">Download QR</button>
+                        <button onclick="printRemoteQr()" class="px-3.5 py-1.5 rounded-xl bg-white text-stone-800 border border-brand-300 text-xs font-bold cursor-pointer">Cetak QR</button>
                     </div>
                 </div>
                 <div id="qr-remote-order" class="p-2.5 bg-white rounded-2xl border border-brand-200 shrink-0"></div>
@@ -919,6 +918,7 @@
                 document.getElementById('global-header').classList.remove('hidden');
                 document.getElementById('header-role-badge').textContent = 'Pelanggan';
                 document.getElementById('header-nav').innerHTML = '';
+                document.getElementById('header-switch-wrap')?.classList.add('hidden');
                 document.getElementById('view-customer').classList.remove('hidden');
                 populateTableSelects();
                 renderCustomerMenu();
@@ -955,7 +955,7 @@
                 return;
             }
             if (state.loginTarget === 'kasir') {
-                state.currentPortal = 'kasir';
+                state.currentPortal = 'kasir'; document.getElementById('header-switch-wrap')?.classList.remove('hidden');
                 hideAllViews();
                 document.getElementById('global-header').classList.remove('hidden');
                 document.getElementById('header-role-badge').textContent = 'Kasir & Dapur';
@@ -965,7 +965,7 @@
                 populateTableSelects();
                 setPosOrderType(state.posOrderType);
             } else {
-                state.currentPortal = 'owner';
+                state.currentPortal = 'owner'; document.getElementById('header-switch-wrap')?.classList.remove('hidden');
                 hideAllViews();
                 document.getElementById('global-header').classList.remove('hidden');
                 document.getElementById('header-role-badge').textContent = 'Owner';
@@ -1556,15 +1556,7 @@
                         </button>
                     </div>
                 `;
-            }).join('');
-            if (window.QRCode) {
-                state.tables.forEach(t => {
-                    const box = document.getElementById(`qr-table-${t.id}`);
-                    if (!box) return;
-                    box.innerHTML = '';
-                    const link = `${baseUrl}?mode=pesan&meja=${encodeURIComponent(t.number)}`;
-                    new QRCode(box, { text: link, width: 128, height: 128 });
-                });
+            }).join(''););
             }
         }
 
@@ -1707,33 +1699,122 @@
             });
         };
 
+        function renderQrBox(containerId, text, size = 128) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            box.innerHTML = '';
+            try {
+                if (typeof window.QRCode === 'function') {
+                    new window.QRCode(box, {
+                        text,
+                        width: size,
+                        height: size,
+                        correctLevel: window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : undefined
+                    });
+                    return;
+                }
+            } catch (err) {
+                console.warn('QRCode canvas fallback:', err);
+            }
+            const img = document.createElement('img');
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+            img.alt = 'QR Code';
+            img.width = size;
+            img.height = size;
+            img.className = 'rounded-lg';
+            box.appendChild(img);
+        }
+
+        function downloadQrFromBox(containerId, filename) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            const canvas = box.querySelector('canvas');
+            const img = box.querySelector('img');
+            if (canvas) {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `${filename}.png`;
+                a.click();
+                toast('QR berhasil diunduh!');
+                return;
+            }
+            if (img && img.src) {
+                const a = document.createElement('a');
+                a.href = img.src;
+                a.download = `${filename}.png`;
+                a.target = '_blank';
+                a.click();
+                toast('Membuka gambar QR untuk diunduh');
+            }
+        }
+
+        function printQrLabel(title, link, containerId) {
+            const box = document.getElementById(containerId);
+            const canvas = box?.querySelector('canvas');
+            const img = box?.querySelector('img');
+            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+            const w = window.open('', '_blank', 'width=360,height=480');
+            if (!w) { toast('Izinkan pop-up untuk mencetak QR', 'error'); return; }
+            w.document.write(`
+                <!DOCTYPE html><html><head><title>${title}</title>
+                <style>body{font-family:Inter,Arial,sans-serif;text-align:center;padding:24px;color:#1c1917}img{width:220px;height:220px;margin:12px auto;display:block}.link{font-size:11px;color:#57534e;word-break:break-all;margin-top:8px}</style>
+                </head><body>
+                <h2 style="margin:0">${state.settings.storeName || 'Nasi Cuan'}</h2>
+                <p style="margin:4px 0 12px;font-weight:700">${title}</p>
+                ${dataUrl ? `<img src="${dataUrl}" />` : ''}
+                <p class="link">${link}</p>
+                <script>window.onload=function(){window.print();}</script>
+                </body></html>
+            `);
+            w.document.close();
+        }
+
+        window.downloadRemoteQr = () => {
+            downloadQrFromBox('qr-remote-order', 'qr-pesan-jauh-nasi-cuan');
+        };
+        window.printRemoteQr = () => {
+            const link = document.getElementById('own-remote-link')?.value || '';
+            printQrLabel('QR Pesan Jarak Jauh (Pre-Order)', link, 'qr-remote-order');
+        };
+        window.downloadTableQr = (id, num) => {
+            downloadQrFromBox(`qr-table-${id}`, `qr-meja-${num}-nasi-cuan`);
+        };
+        window.printTableQr = (id, label, link) => {
+            printQrLabel(label, link, `qr-table-${id}`);
+        };
+
         // Owner Tables & QR Link
         function renderOwnerTables() {
             const baseUrl = window.location.origin + window.location.pathname;
             const remoteLink = `${baseUrl}?mode=pesan&jalur=jauh`;
             const remoteInput = document.getElementById('own-remote-link');
             if (remoteInput) remoteInput.value = remoteLink;
-            const remoteBox = document.getElementById('qr-remote-order');
-            if (remoteBox && window.QRCode) {
-                remoteBox.innerHTML = '';
-                new QRCode(remoteBox, { text: remoteLink, width: 120, height: 120 });
-            }
+            renderQrBox('qr-remote-order', remoteLink, 132);
+
             document.getElementById('own-tables-grid').innerHTML = state.tables.map(t => {
                 const link = `${baseUrl}?mode=pesan&meja=${encodeURIComponent(t.number)}`;
+                const label = t.label || 'Meja ' + t.number;
                 return `
                     <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col gap-2.5">
                         <div class="flex items-center justify-between">
-                            <h3 class="font-extrabold text-stone-800">${t.label || 'Meja ' + t.number}</h3>
+                            <h3 class="font-extrabold text-stone-800">${label}</h3>
                             <button onclick="ownerDeleteTable('${t.id}')" class="text-xs text-rose-600 font-semibold hover:underline cursor-pointer">Hapus</button>
                         </div>
-                        <div id="qr-table-${t.id}" class="flex justify-center items-center py-2 bg-cream-50 rounded-xl border border-cream-200 min-h-[148px]"></div>
+                        <div id="qr-table-${t.id}" class="flex justify-center items-center py-2.5 bg-cream-50 rounded-xl border border-cream-200 min-h-[156px]"></div>
                         <input readonly value="${link}" class="text-[11px] bg-cream-50 border border-cream-200 rounded-lg px-2.5 py-1.5 text-stone-600">
-                        <button onclick="copyText('${link}')" class="w-full py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 hover:bg-brand-100 text-xs font-bold cursor-pointer">
-                            Salin Link Meja (untuk QR)
-                        </button>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="copyText('${link}')" class="py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 hover:bg-brand-100 text-[11px] font-bold cursor-pointer">Salin</button>
+                            <button onclick="downloadTableQr('${t.id}', '${t.number}')" class="py-2 rounded-xl bg-stone-800 text-white hover:bg-stone-900 text-[11px] font-bold cursor-pointer">Download</button>
+                            <button onclick="printTableQr('${t.id}', '${label}', '${link}')" class="py-2 rounded-xl bg-cream-200 text-stone-800 hover:bg-cream-300 text-[11px] font-bold cursor-pointer">Cetak</button>
+                        </div>
                     </div>
                 `;
             }).join('');
+
+            state.tables.forEach(t => {
+                const link = `${baseUrl}?mode=pesan&meja=${encodeURIComponent(t.number)}`;
+                renderQrBox(`qr-table-${t.id}`, link, 128);
+            });
         }
 
         window.ownerAddTable = async () => {
