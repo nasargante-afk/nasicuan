@@ -1762,9 +1762,112 @@
                 <p style="margin:4px 0 12px;font-weight:700">${title}</p>
                 ${dataUrl ? `<img src="${dataUrl}" />` : ''}
                 <p class="link">${link}</p>
-                <script>window.onload=function(){window.print();}
+                <script>window.onload=function(){window.print();}</script>
+                </body></html>
+            `);
+            w.document.close();
+        }
+
+        window.downloadRemoteQr = () => {
+            downloadQrFromBox('qr-remote-order', 'qr-pesan-jauh-nasi-cuan');
+        };
+        window.printRemoteQr = () => {
+            const link = document.getElementById('own-remote-link')?.value || '';
+            printQrLabel('QR Pesan Jarak Jauh (Pre-Order)', link, 'qr-remote-order');
+        };
+        window.downloadTableQr = (id, num) => {
+            downloadQrFromBox(`qr-table-${id}`, `qr-meja-${num}-nasi-cuan`);
+        };
+        window.printTableQr = (id, label, link) => {
+            printQrLabel(label, link, `qr-table-${id}`);
+        };
+
+        // Owner Tables & QR Link
+        function renderOwnerTables() {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const remoteLink = `${baseUrl}?mode=pesan&jalur=jauh`;
+            const remoteInput = document.getElementById('own-remote-link');
+            if (remoteInput) remoteInput.value = remoteLink;
+            renderQrBox('qr-remote-order', remoteLink, 132);
+
+            document.getElementById('own-tables-grid').innerHTML = state.tables.map(t => {
+                const link = `${baseUrl}?mode=pesan&meja=${encodeURIComponent(t.number)}`;
+                const label = t.label || 'Meja ' + t.number;
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-stone-800">${label}</h3>
+                            <button onclick="ownerDeleteTable('${t.id}')" class="text-xs text-rose-600 font-semibold hover:underline cursor-pointer">Hapus</button>
+                        </div>
+                        <div id="qr-table-${t.id}" class="flex justify-center items-center py-2.5 bg-cream-50 rounded-xl border border-cream-200 min-h-[156px]"></div>
+                        <input readonly value="${link}" class="text-[11px] bg-cream-50 border border-cream-200 rounded-lg px-2.5 py-1.5 text-stone-600">
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="copyText('${link}')" class="py-2 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 hover:bg-brand-100 text-[11px] font-bold cursor-pointer">Salin</button>
+                            <button onclick="downloadTableQr('${t.id}', '${t.number}')" class="py-2 rounded-xl bg-stone-800 text-white hover:bg-stone-900 text-[11px] font-bold cursor-pointer">Download</button>
+                            <button onclick="printTableQr('${t.id}', '${label}', '${link}')" class="py-2 rounded-xl bg-cream-200 text-stone-800 hover:bg-cream-300 text-[11px] font-bold cursor-pointer">Cetak</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            state.tables.forEach(t => {
+                const link = `${baseUrl}?mode=pesan&meja=${encodeURIComponent(t.number)}`;
+                renderQrBox(`qr-table-${t.id}`, link, 128);
+            });
+        }
+
+        window.ownerAddTable = async () => {
+            const raw = document.getElementById('own-new-table-input').value.trim();
+            if (!raw) return;
+            const num = /^\d+$/.test(raw) ? raw.padStart(2, '0') : raw;
+            await setDoc(docRef('tables', `meja-${num}`), { number: num, label: `Meja ${num}` });
+            document.getElementById('own-new-table-input').value = '';
+            toast(`Meja ${num} ditambahkan!`);
+        };
+
+        window.ownerDeleteTable = (id) => {
+            askConfirm('Hapus Meja', 'Hapus meja ini dari daftar?', async () => {
+                await deleteDoc(docRef('tables', id));
+                toast('Meja dihapus');
+            });
+        };
+
+        window.copyText = (txt) => {
+            const el = document.createElement('textarea');
+            el.value = txt;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            el.remove();
+            toast('Link disalin ke clipboard!');
+        };
+
+        // Owner Settings
+        function fillOwnerSettingsForm() {
+            document.getElementById('set-store-name').value = state.settings.storeName || '';
+            document.getElementById('set-store-slogan').value = state.settings.slogan || '';
+            document.getElementById('set-store-address').value = state.settings.address || '';
+            document.getElementById('set-store-footer').value = state.settings.footer || '';
+            document.getElementById('set-cashier-pin').value = state.settings.cashierPin || '1234';
+            document.getElementById('set-owner-pin').value = state.settings.ownerPin || '9999';
+        }
+
+        window.saveOwnerSettings = async () => {
+            const payload = {
+                storeName: document.getElementById('set-store-name').value.trim() || 'Nasi Cuan',
+                slogan: document.getElementById('set-store-slogan').value.trim(),
+                address: document.getElementById('set-store-address').value.trim(),
+                footer: document.getElementById('set-store-footer').value.trim(),
+                cashierPin: document.getElementById('set-cashier-pin').value.trim() || '1234',
+                ownerPin: document.getElementById('set-owner-pin').value.trim() || '9999'
+            };
+            await setDoc(docRef('settings', 'general'), payload, { merge: true });
+            toast('Pengaturan warung & PIN diperbarui!');
+        };
+
+        // Start App
         initFirebase();
-    </script>
+</script>
                 </body></html>
             `);
             w.document.close();
