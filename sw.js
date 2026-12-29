@@ -1,12 +1,12 @@
-const CACHE_NAME = 'nasi-cuan-v6';
+const CACHE_NAME = 'nasi-cuan-v7';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=6',
-  './manifest-kasir.json?v=6',
-  './manifest-owner.json?v=6',
-  './icon-192.png?v=6',
-  './icon-512.png?v=6'
+  './manifest.json?v=7',
+  './manifest-kasir.json?v=7',
+  './manifest-owner.json?v=7',
+  './icon-192.png?v=7',
+  './icon-512.png?v=7'
 ];
 
 self.addEventListener('install', (event) => {
