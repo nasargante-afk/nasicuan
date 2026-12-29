@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="data:,">
+    <link rel="icon" type="image/png" href="./icon-192.png?v=6">
     <meta name="theme-color" content="#065f46">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="apple-touch-icon" href="./icon-192.png">
-    <link id="pwa-manifest" rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png?v=6">
+    <link id="pwa-manifest" rel="manifest" href="./manifest.json?v=6">
     <script>
       (function () {
         const mode = new URLSearchParams(window.location.search).get('mode');
         const link = document.getElementById('pwa-manifest');
         if (!link) return;
-        if (mode === 'kasir') link.href = './manifest-kasir.json';
-        else if (mode === 'owner') link.href = './manifest-owner.json';
-        else link.href = './manifest.json';
+        if (mode === 'kasir') link.href = './manifest-kasir.json?v=6';
+        else if (mode === 'owner') link.href = './manifest-owner.json?v=6';
+        else link.href = './manifest.json?v=6';
       })();
     </script>
 
