@@ -391,7 +391,7 @@
     <main id="view-owner" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5">
         <!-- Tab 1: Ringkasan / Laporan -->
         <section id="owner-tab-report" class="animate-fade-in space-y-4">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
                     <p class="text-xs font-medium text-stone-500">Omzet Lunas</p>
                     <p id="own-omzet" class="text-xl sm:text-2xl font-extrabold text-brand-800 mt-1">Rp0</p>
@@ -402,16 +402,24 @@
                     <p id="own-gross-margin" class="text-[11px] font-semibold text-stone-500 mt-0.5">Margin: 0%</p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
-                    <p class="text-xs font-medium text-stone-500">Total Transaksi</p>
-                    <p id="own-tx-count" class="text-xl sm:text-2xl font-extrabold text-stone-800 mt-1">0</p>
+                    <p class="text-xs font-medium text-stone-500">Pengeluaran</p>
+                    <p id="own-expense-total" class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-1">Rp0</p>
+                    <p id="own-expense-count" class="text-[11px] font-semibold text-stone-500 mt-0.5">0 item</p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
-                    <p class="text-xs font-medium text-stone-500">Rata-rata Pesanan</p>
-                    <p id="own-avg" class="text-xl sm:text-2xl font-extrabold text-stone-800 mt-1">Rp0</p>
+                    <p class="text-xs font-medium text-stone-500">Profit Bersih</p>
+                    <p id="own-net-profit" class="text-xl sm:text-2xl font-extrabold text-brand-900 mt-1">Rp0</p>
+                    <p class="text-[11px] font-semibold text-stone-500 mt-0.5">Kotor - Pengeluaran</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+                    <p class="text-xs font-medium text-stone-500">Total Transaksi</p>
+                    <p id="own-tx-count" class="text-xl sm:text-2xl font-extrabold text-stone-800 mt-1">0</p>
+                    <p id="own-avg" class="text-[11px] font-semibold text-stone-500 mt-0.5">Rata-rata: Rp0</p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
                     <p class="text-xs font-medium text-stone-500">Pesanan Aktif</p>
                     <p id="own-active-count" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                    <p class="text-[11px] font-semibold text-stone-500 mt-0.5">Antrean dapur</p>
                 </div>
             </div>
 
@@ -424,6 +432,13 @@
                     <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
                         <h3 class="font-bold text-stone-800 text-sm mb-3">Menu Terlaris</h3>
                         <div id="own-top-menus" class="space-y-2 text-sm"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-stone-800 text-sm">Pengeluaran (Kasir)</h3>
+                            <span id="own-expense-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Rp0</span>
+                        </div>
+                        <div id="own-expenses-list" class="space-y-2 text-xs max-h-60 overflow-y-auto"></div>
                     </div>
                 </div>
                 <div class="lg:col-span-8 bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
@@ -1700,9 +1715,43 @@
                 gpEl.className = `text-xl sm:text-2xl font-extrabold mt-1 ${grossProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
             }
             if (gmEl) gmEl.textContent = `Margin: ${marginPct}% • HPP: ${rp(totalHpp)}`;
+            const filteredExpenses = state.expenses.filter(e => {
+                const d = e.date || (e.createdAt || '').slice(0, 10);
+                return !filterDate || d === filterDate;
+            });
+            const expenseTotal = filteredExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            const netProfit = grossProfit - expenseTotal;
+
             document.getElementById('own-tx-count').textContent = paid.length;
-            document.getElementById('own-avg').textContent = rp(avg);
+            document.getElementById('own-avg').textContent = 'Rata-rata: ' + rp(avg);
             document.getElementById('own-active-count').textContent = state.orders.filter(o => ['pending', 'cooking', 'ready'].includes(o.kitchenStatus)).length;
+
+            const expTotEl = document.getElementById('own-expense-total');
+            const expCntEl = document.getElementById('own-expense-count');
+            const expBadgeEl = document.getElementById('own-expense-badge');
+            const expListEl = document.getElementById('own-expenses-list');
+            const netEl = document.getElementById('own-net-profit');
+
+            if (expTotEl) expTotEl.textContent = rp(expenseTotal);
+            if (expCntEl) expCntEl.textContent = `${filteredExpenses.length} item`;
+            if (expBadgeEl) expBadgeEl.textContent = rp(expenseTotal);
+            if (netEl) {
+                netEl.textContent = rp(netProfit);
+                netEl.className = `text-xl sm:text-2xl font-extrabold mt-1 ${netProfit >= 0 ? 'text-brand-900' : 'text-rose-600'}`;
+            }
+            if (expListEl) {
+                expListEl.innerHTML = filteredExpenses.length
+                    ? filteredExpenses.map(e => `
+                        <div class="flex items-start justify-between gap-2 py-1.5 border-b border-cream-100 last:border-0">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-stone-800 truncate">${e.title}</p>
+                                <p class="text-[10px] text-stone-500">${e.category || 'Lainnya'} • ${fmtTime(e.createdAt)}</p>
+                            </div>
+                            <span class="font-bold text-rose-600 shrink-0">${rp(e.amount)}</span>
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs text-stone-400">Belum ada pengeluaran tercatat.</p>`;
+            }
 
             // Metode Bayar
             const byMethod = { Tunai: 0, QRIS: 0, Transfer: 0 };
@@ -1748,6 +1797,18 @@
                 const profitOrder = Number(o.totalAmount || 0) - hppOrder;
                 csv += `${o.orderNumber},${o.paidAt || o.createdAt},${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))},${o.paymentMethod},${o.totalAmount},${hppOrder},${profitOrder}\n`;
             });
+            const filterDateCsv = document.getElementById('own-filter-date')?.value || '';
+            const expRows = state.expenses.filter(e => {
+                const d = e.date || (e.createdAt || '').slice(0, 10);
+                return !filterDateCsv || d === filterDateCsv;
+            });
+            if (expRows.length) {
+                csv += '\nPENGELUARAN HARIAN\nTanggal,Keterangan,Kategori,Nominal\n';
+                expRows.forEach(e => {
+                    const safeTitle = String(e.title || '').replace(/"/g, '""');
+                    csv += `${e.date || (e.createdAt || '').slice(0, 10)},"${safeTitle}",${e.category || 'Lainnya'},${Number(e.amount || 0)}\n`;
+                });
+            }
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
