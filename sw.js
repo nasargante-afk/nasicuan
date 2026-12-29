@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nasi-cuan-v1';
+const CACHE_NAME = 'nasi-cuan-v4';
 const ASSETS = [
   './',
   './index.html',

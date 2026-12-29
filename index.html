@@ -306,7 +306,8 @@
                         <button id="pos-type-dinein" onclick="setPosOrderType('dine_in')" class="py-1.5 rounded-xl text-xs font-bold border cursor-pointer">Dine-in</button>
                         <button id="pos-type-takeaway" onclick="setPosOrderType('takeaway')" class="py-1.5 rounded-xl text-xs font-bold border cursor-pointer">Takeaway</button>
                     </div>
-                    <select id="pos-table-select" class="w-full mb-3 text-xs font-bold bg-cream-50 border border-cream-300 rounded-xl px-3 py-2 focus:border-brand-700 focus:outline-none"></select>
+                    <select id="pos-table-select" class="w-full mb-2 text-xs font-bold bg-cream-50 border border-cream-300 rounded-xl px-3 py-2 focus:border-brand-700 focus:outline-none"></select>
+                    <input id="pos-customer-name" type="text" placeholder="Nama Pemesan (wajib/disarankan)" class="w-full mb-3 text-xs bg-cream-50 border border-cream-300 rounded-xl px-3 py-2 focus:border-brand-700 focus:outline-none">
 
                     <div id="pos-cart-items" class="space-y-2 max-h-60 overflow-y-auto mb-3 min-h-[80px]"></div>
 
@@ -340,6 +341,49 @@
                 </div>
             </div>
             <div id="kds-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- SUB-TAB: PENGELUARAN HARIAN -->
+        <section id="cashier-tab-expense" class="hidden animate-fade-in space-y-4">
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-stone-800">Daftar Pengeluaran Harian</h2>
+                        <p class="text-xs text-stone-500">Catat belanja bahan, gas, es batu, atau operasional harian dari kas.</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[11px] font-semibold text-stone-500">Total Hari Ini</p>
+                        <p id="exp-today-total" class="text-lg font-extrabold text-rose-600">Rp0</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <input id="exp-title" type="text" placeholder="Keterangan (misal: Beli es batu / Gas 3kg)" class="sm:col-span-5 px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 text-xs focus:border-brand-700 focus:outline-none">
+                    <select id="exp-category" class="sm:col-span-3 px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 text-xs focus:border-brand-700 focus:outline-none">
+                        <option value="Bahan Baku">Bahan Baku</option>
+                        <option value="Gas / Listrik">Gas / Listrik</option>
+                        <option value="Kemasan">Kemasan</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                    <input id="exp-amount" type="number" min="0" placeholder="Nominal (Rp)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 text-xs font-bold focus:border-brand-700 focus:outline-none">
+                    <button onclick="addDailyExpense()" class="sm:col-span-2 py-2 px-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs cursor-pointer">+ Catat</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-cream-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-cream-100 text-stone-600 border-b border-cream-200">
+                                <th class="py-2.5 px-3">Waktu</th>
+                                <th class="py-2.5 px-3">Keterangan</th>
+                                <th class="py-2.5 px-3">Kategori</th>
+                                <th class="py-2.5 px-3 text-right">Nominal</th>
+                                <th class="py-2.5 px-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="exp-tbody" class="divide-y divide-cream-200"></tbody>
+                    </table>
+                </div>
+            </div>
         </section>
     </main>
 
@@ -388,6 +432,7 @@
                         <div class="flex items-center gap-2">
                             <input id="own-filter-date" type="date" onchange="renderOwnerReport()" class="text-xs px-2.5 py-1.5 rounded-xl border border-cream-300 bg-cream-50">
                             <button onclick="exportReportCsv()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-brand-800 text-white hover:bg-brand-900 cursor-pointer">Ekspor CSV</button>
+                            <button onclick="confirmResetReport()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">Reset Laporan</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -527,12 +572,16 @@
             </div>
             <div id="cust-cart-modal-list" class="p-4 overflow-y-auto flex-1 space-y-2.5"></div>
             <div class="p-4 border-t border-cream-200 bg-cream-50 rounded-b-3xl space-y-3">
-                <div id="cust-preorder-fields" class="hidden grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="text-xs font-semibold text-stone-600 block mb-1">Nama Pemesan</label>
-                        <input id="cust-name-input" type="text" placeholder="Contoh: Pak Budi" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-xs focus:border-brand-700 focus:outline-none">
+                <div id="cust-identity-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div id="cust-name-wrap">
+                        <label class="text-xs font-semibold text-stone-600 block mb-1">Nama Pemesan <span class="text-stone-400 font-normal">(Opsional)</span></label>
+                        <input id="cust-name-input" type="text" placeholder="Contoh: Pak Budi / Ibu Sari" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-xs focus:border-brand-700 focus:outline-none">
                     </div>
-                    <div>
+                    <div id="cust-wa-wrap">
+                        <label class="text-xs font-semibold text-stone-600 block mb-1">No. WhatsApp <span class="text-stone-400 font-normal">(Opsional)</span></label>
+                        <input id="cust-wa-input" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-xs focus:border-brand-700 focus:outline-none">
+                    </div>
+                    <div id="cust-eta-wrap" class="hidden sm:col-span-2">
                         <label class="text-xs font-semibold text-stone-600 block mb-1">Perkiraan Tiba</label>
                         <input id="cust-eta-input" type="text" placeholder="Contoh: 12.30" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-xs focus:border-brand-700 focus:outline-none">
                     </div>
@@ -738,6 +787,7 @@
             menu: [],
             tables: [],
             orders: [],
+            expenses: [],
             // State Pelanggan
             custOrderType: 'dine_in',
             custCategory: 'Semua',
@@ -882,6 +932,13 @@
                     renderAllActiveViews();
                 }, (err) => console.error('orders snapshot error', err));
 
+                // Listener Expenses (Pengeluaran Harian)
+                onSnapshot(colRef('expenses'), (snap) => {
+                    state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+                    renderAllActiveViews();
+                }, (err) => console.error('expenses snapshot error', err));
+
                 // Seed otomatis jika kosong
                 await seedInitialDataIfEmpty(false);
 
@@ -1012,6 +1069,9 @@
                 <button onclick="switchCashierTab('kds')" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition flex items-center gap-1.5 ${state.cashierTab === 'kds' ? 'bg-brand-800 text-white' : 'bg-cream-100 text-stone-700 hover:bg-cream-200'}">
                     Dapur (KDS) <span class="px-1.5 py-0.5 rounded-full text-[10px] ${state.cashierTab === 'kds' ? 'bg-white text-brand-900' : 'bg-brand-800 text-white'}">${kdsCount}</span>
                 </button>
+                <button onclick="switchCashierTab('expense')" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition ${state.cashierTab === 'expense' ? 'bg-rose-600 text-white' : 'bg-cream-100 text-stone-700 hover:bg-cream-200'}">
+                    Pengeluaran
+                </button>
             `;
         }
 
@@ -1019,6 +1079,7 @@
             state.cashierTab = tab;
             document.getElementById('cashier-tab-pos').classList.toggle('hidden', tab !== 'pos');
             document.getElementById('cashier-tab-kds').classList.toggle('hidden', tab !== 'kds');
+            document.getElementById('cashier-tab-expense')?.classList.toggle('hidden', tab !== 'expense');
             renderCashierNav();
             renderAllActiveViews();
         };
@@ -1057,6 +1118,7 @@
                 renderPosMenu();
                 renderPosCart();
                 renderKds();
+                renderExpenses();
             } else if (state.currentPortal === 'owner') {
                 if (state.ownerTab === 'report') renderOwnerReport();
                 if (state.ownerTab === 'menu') renderOwnerMenu();
@@ -1090,14 +1152,16 @@
             const tBtn = document.getElementById('cust-type-takeaway');
             const pBtn = document.getElementById('cust-type-preorder');
             const wrap = document.getElementById('cust-table-wrap');
-            const preFields = document.getElementById('cust-preorder-fields');
+            const etaWrap = document.getElementById('cust-eta-wrap');
+            const nameWrap = document.getElementById('cust-name-wrap');
             const activeCls = 'px-3.5 py-2 rounded-xl text-xs font-bold border bg-brand-800 text-white border-brand-800 cursor-pointer';
             const idleCls = 'px-3.5 py-2 rounded-xl text-xs font-bold border bg-cream-50 text-stone-600 border-cream-300 cursor-pointer';
             dBtn.className = state.custOrderType === 'dine_in' ? activeCls : idleCls;
             tBtn.className = state.custOrderType === 'takeaway' ? activeCls : idleCls;
             if (pBtn) pBtn.className = state.custOrderType === 'preorder' ? activeCls : idleCls;
             wrap.classList.toggle('hidden', state.custOrderType !== 'dine_in');
-            if (preFields) preFields.classList.toggle('hidden', state.custOrderType !== 'preorder');
+            if (etaWrap) etaWrap.classList.toggle('hidden', state.custOrderType !== 'preorder');
+
         }
 
         window.renderCustomerMenu = () => {
@@ -1227,8 +1291,9 @@
             const orderNum = '#' + String(Math.floor(100 + Math.random() * 900));
 
             try {
-                const orderNote = (document.getElementById('cust-order-note')?.value || '').trim();
                 const customerName = (document.getElementById('cust-name-input')?.value || '').trim();
+                const customerWa = (document.getElementById('cust-wa-input')?.value || '').trim();
+                const orderNote = (document.getElementById('cust-order-note')?.value || '').trim();
                 const etaTime = (document.getElementById('cust-eta-input')?.value || '').trim();
                 const ref = await addDoc(colRef('orders'), {
                     orderNumber: orderNum,
@@ -1236,6 +1301,7 @@
                     orderType: state.custOrderType,
                     tableNumber: tableNum,
                     customerName: customerName,
+                    customerWa: customerWa,
                     etaTime: etaTime,
                     orderNote: orderNote,
                     items: state.custCart.map(c => {
@@ -1252,6 +1318,7 @@
                 state.custTrackedOrderId = ref.id;
                 state.custCart = [];
                 if (document.getElementById('cust-order-note')) document.getElementById('cust-order-note').value = '';
+                if (document.getElementById('cust-wa-input')) document.getElementById('cust-wa-input').value = '';
                 closeModal('modal-cust-cart');
                 updateCustCartBar();
                 renderCustomerTracking();
@@ -1284,7 +1351,7 @@
                     <div class="flex items-center justify-between mb-3">
                         <div>
                             <p class="text-[11px] uppercase tracking-wider text-brand-200 font-bold">Status Pesanan Langsung</p>
-                            <h3 class="text-lg font-extrabold">${o.orderNumber} • ${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))}</h3>
+                            <h3 class="text-lg font-extrabold">${o.orderNumber} • ${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))}</h3>
                         </div>
                         <span class="text-xs font-bold px-2.5 py-1 rounded-full ${o.paymentStatus === 'paid' ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-stone-900'}">
                             ${o.paymentStatus === 'paid' ? 'LUNAS' : 'Belum Bayar'}
@@ -1343,7 +1410,7 @@
                 <div class="rounded-2xl p-3.5 border ${o.paymentStatus === 'unpaid' ? 'border-amber-300 bg-amber-50/40' : 'border-cream-200 bg-cream-50'} flex flex-col justify-between gap-2">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <span class="font-extrabold text-stone-800 text-sm">${o.orderNumber} • ${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))}</span>
+                            <span class="font-extrabold text-stone-800 text-sm">${o.orderNumber} • ${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))}</span>
                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.paymentStatus === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200 text-amber-900'}">
                                 ${o.paymentStatus === 'paid' ? 'LUNAS' : 'BELUM BAYAR'}
                             </span>
@@ -1351,6 +1418,7 @@
                         <ul class="text-xs text-stone-700 space-y-0.5 mb-2">
                             ${(o.items || []).map(i => `<li><b>${i.qty}x</b> ${i.name}${i.notes ? ` <span class="text-amber-700 italic">(${i.notes})</span>` : ''}</li>`).join('')}
                         </ul>
+                        ${o.customerWa ? `<p class="text-[11px] font-semibold text-emerald-800 mb-1">WA: ${o.customerWa}</p>` : ''}
                         ${o.orderNote ? `<p class="text-[11px] font-semibold text-amber-900 bg-amber-100/80 rounded-lg px-2 py-1 mb-2">Catatan: ${o.orderNote}</p>` : ''}
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-cream-200">
@@ -1445,6 +1513,7 @@
                     source: 'kasir',
                     orderType: state.posOrderType,
                     tableNumber: tableNum,
+                    customerName: (document.getElementById('pos-customer-name')?.value || '').trim(),
                     items: state.posCart.map(c => {
                         const menuItem = state.menu.find(m => m.id === c.menuId);
                         const hppPerUnit = Number(c.hppPerUnit ?? menuItem?.hpp ?? 0);
@@ -1457,6 +1526,7 @@
                     createdAt: new Date().toISOString()
                 });
                 state.posCart = [];
+                if (document.getElementById('pos-customer-name')) document.getElementById('pos-customer-name').value = '';
                 renderPosCart();
                 toast('Pesanan ditambahkan!');
                 if (payNow) openPaymentModal(ref.id);
@@ -1531,7 +1601,7 @@
                     <p class="font-bold text-sm uppercase">${state.settings.storeName}</p>
                     <p>${state.settings.address || ''}</p>
                     <p>${o.orderNumber} | ${fmtTime(o.createdAt)}</p>
-                    <p>${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))}</p>
+                    <p>${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))}</p>
                 </div>
                 <div class="space-y-1 border-b border-dashed border-stone-400 pb-2 mb-2">
                     ${(o.items || []).map(i => `
@@ -1579,7 +1649,7 @@
                             <div class="flex items-center justify-between mb-2">
                                 <span class="font-extrabold text-stone-900 text-base">${o.orderNumber}</span>
                                 <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-cream-300">
-                                    ${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))}
+                                    ${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))}
                                 </span>
                             </div>
                             <p class="text-[11px] text-stone-500 mb-2">Masuk pukul ${fmtTime(o.createdAt)}</p>
@@ -1658,7 +1728,7 @@
                     <tr>
                         <td class="py-2.5 px-3 font-bold">${o.orderNumber}</td>
                         <td class="py-2.5 px-3 text-stone-500">${fmtTime(o.paidAt || o.createdAt)}</td>
-                        <td class="py-2.5 px-3">${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))}</td>
+                        <td class="py-2.5 px-3">${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))}</td>
                         <td class="py-2.5 px-3">${o.paymentMethod}</td>
                         <td class="py-2.5 px-3 text-right font-bold text-brand-800">${rp(o.totalAmount)}</td>
                     </tr>
@@ -1676,7 +1746,7 @@
                     return hs + (unitHpp * Number(i.qty || 0));
                 }, 0);
                 const profitOrder = Number(o.totalAmount || 0) - hppOrder;
-                csv += `${o.orderNumber},${o.paidAt || o.createdAt},${(o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.customerName ? ' • ' + o.customerName : '') + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway'))},${o.paymentMethod},${o.totalAmount},${hppOrder},${profitOrder}\n`;
+                csv += `${o.orderNumber},${o.paidAt || o.createdAt},${((o.orderType === 'dine_in' ? 'Meja ' + o.tableNumber : (o.orderType === 'preorder' ? 'Pesan Jauh' + (o.etaTime ? ' (Tiba ' + o.etaTime + ')' : '') : 'Takeaway')) + (o.customerName ? ' • ' + o.customerName : ''))},${o.paymentMethod},${o.totalAmount},${hppOrder},${profitOrder}\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -1927,6 +1997,93 @@
             };
             await setDoc(docRef('settings', 'general'), payload, { merge: true });
             toast('Pengaturan warung & PIN diperbarui!');
+        };
+
+
+        // ==================== PENGELUARAN HARIAN (KASIR) ====================
+        function renderExpenses() {
+            const tbody = document.getElementById('exp-tbody');
+            const totalEl = document.getElementById('exp-today-total');
+            if (!tbody) return;
+            const today = new Date().toISOString().slice(0, 10);
+            const todayList = state.expenses.filter(e => (e.date || (e.createdAt || '').slice(0, 10)) === today);
+            const totalToday = todayList.reduce((s, e) => s + Number(e.amount || 0), 0);
+            if (totalEl) totalEl.textContent = rp(totalToday);
+
+            if (!state.expenses.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-stone-400">Belum ada pengeluaran tercatat.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = state.expenses.map(e => `
+                <tr>
+                    <td class="py-2.5 px-3 text-stone-500 whitespace-nowrap">${fmtTime(e.createdAt)}</td>
+                    <td class="py-2.5 px-3 font-semibold text-stone-800">${e.title}</td>
+                    <td class="py-2.5 px-3 text-xs">${e.category || 'Lainnya'}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-rose-600">${rp(e.amount)}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <button onclick="deleteExpense('${e.id}')" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.addDailyExpense = async () => {
+            const title = (document.getElementById('exp-title')?.value || '').trim();
+            const category = document.getElementById('exp-category')?.value || 'Bahan Baku';
+            const amount = Number(document.getElementById('exp-amount')?.value || 0);
+            if (!title || amount <= 0) {
+                toast('Isi keterangan & nominal pengeluaran.', 'error');
+                return;
+            }
+            try {
+                const now = new Date().toISOString();
+                await addDoc(colRef('expenses'), {
+                    title,
+                    category,
+                    amount,
+                    date: now.slice(0, 10),
+                    createdAt: now
+                });
+                document.getElementById('exp-title').value = '';
+                document.getElementById('exp-amount').value = '';
+                toast('Pengeluaran harian dicatat!');
+            } catch (err) {
+                toast('Gagal mencatat pengeluaran.', 'error');
+            }
+        };
+
+        window.deleteExpense = (id) => {
+            askConfirm('Hapus Pengeluaran', 'Hapus catatan pengeluaran ini?', async () => {
+                try {
+                    await deleteDoc(docRef('expenses', id));
+                    toast('Pengeluaran dihapus.');
+                } catch (err) {
+                    toast('Gagal menghapus pengeluaran.', 'error');
+                }
+            });
+        };
+
+        // ==================== RESET LAPORAN (OWNER) ====================
+        window.confirmResetReport = () => {
+            const filterDate = document.getElementById('own-filter-date')?.value || '';
+            const msg = filterDate
+                ? `Hapus semua transaksi lunas pada tanggal ${filterDate}? Tindakan ini tidak bisa dibatalkan.`
+                : 'Hapus SEMUA riwayat transaksi lunas untuk mereset laporan ke nol? Tindakan ini tidak bisa dibatalkan.';
+            askConfirm('Reset Laporan Penjualan', msg, async () => {
+                try {
+                    const targets = state.orders.filter(o =>
+                        o.paymentStatus === 'paid' && (!filterDate || (o.paidAt || o.createdAt || '').startsWith(filterDate))
+                    );
+                    if (!targets.length) {
+                        toast('Tidak ada transaksi lunas untuk dihapus.', 'info');
+                        return;
+                    }
+                    await Promise.all(targets.map(o => deleteDoc(docRef('orders', o.id))));
+                    toast(`Laporan direset (${targets.length} transaksi dihapus).`);
+                } catch (err) {
+                    toast('Gagal mereset laporan.', 'error');
+                }
+            });
         };
 
         // Start App
